@@ -23,6 +23,7 @@ import AdminProducts from "./pages/AdminProducts";
 import AdminOrders from "./pages/AdminOrders";
 import AdminSales from "./pages/AdminSales";
 import AdminSettings from "./pages/AdminSettings";
+import CheckoutResult from '@/pages/CheckoutResult';
 
 const queryClient = new QueryClient();
 
@@ -50,12 +51,15 @@ const App = () => (
               <Route path="/tienda" element={<Shop />} />
               <Route path="/producto/:id" element={<ProductDetail />} />
               <Route path="/checkout" element={<Checkout />} />
+              <Route path="/checkout/success" element={<CheckoutResult variant="success" />} />
+              <Route path="/checkout/failure" element={<CheckoutResult variant="failure" />} />
+              <Route path="/checkout/pending" element={<CheckoutResult variant="pending" />} />
               <Route path="/novedades" element={<NewArrivals />} />
               <Route path="/ofertas" element={<Sales />} />
               <Route path="/nosotros" element={<About />} />
               <Route path="/contacto" element={<Contact />} />
               <Route path="/cuenta" element={<Auth />} />
-              
+
               {/* Admin Routes */}
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
@@ -63,7 +67,7 @@ const App = () => (
               <Route path="/admin/ordenes" element={<ProtectedRoute><AdminOrders /></ProtectedRoute>} />
               <Route path="/admin/ventas" element={<ProtectedRoute><AdminSales /></ProtectedRoute>} />
               <Route path="/admin/configuracion" element={<ProtectedRoute><AdminSettings /></ProtectedRoute>} />
-              
+
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

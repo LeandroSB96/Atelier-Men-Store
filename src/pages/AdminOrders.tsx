@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/components/admin/AdminLayout';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -29,8 +29,6 @@ import { Eye, Search, AlertCircle } from 'lucide-react';
 import { useOrders } from '@/hooks/useOrders';
 import { Badge } from '@/components/ui/badge';
 
-type OrderStatus = 'PENDING' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
-
 interface DisplayOrder {
   id: string;
   customerName: string;
@@ -51,8 +49,16 @@ interface DisplayOrder {
   }[];
 }
 
+const STATUS_OPTIONS = [
+  { value: 'PENDING', label: 'Pendiente' },
+  { value: 'PROCESSING', label: 'Procesando' },
+  { value: 'SHIPPED', label: 'Enviado' },
+  { value: 'DELIVERED', label: 'Entregado' },
+  { value: 'CANCELLED', label: 'Cancelado' },
+];
+
 const OrdersPage: React.FC = () => {
-  const { orders, loading } = useOrders();
+  const { orders, loading, updateOrderStatus } = useOrders();
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [selectedOrder, setSelectedOrder] = useState<DisplayOrder | null>(null);
@@ -68,6 +74,14 @@ const OrdersPage: React.FC = () => {
     return matchesSearch && matchesStatus;
   });
 
+  const handleStatusChange = async (orderId: string, newStatus: string) => {
+    try {
+      await updateOrderStatus(orderId, newStatus);
+    } catch {
+      alert('No se pudo actualizar el estado de la orden. Intentalo de nuevo.');
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     const variants: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = {
       PENDING: 'default',
@@ -77,15 +91,9 @@ const OrdersPage: React.FC = () => {
       CANCELLED: 'destructive',
     };
 
-    const labels: Record<string, string> = {
-      PENDING: 'Pendiente',
-      PROCESSING: 'Procesando',
-      SHIPPED: 'Enviado',
-      DELIVERED: 'Entregado',
-      CANCELLED: 'Cancelado',
-    };
+    const label = STATUS_OPTIONS.find((s) => s.value === status)?.label ?? status;
 
-    return <Badge variant={variants[status] ?? 'default'}>{labels[status] ?? status}</Badge>;
+    return <Badge variant={variants[status] ?? 'default'}>{label}</Badge>;
   };
 
   const pendingOrders = orders.filter((o) => o.status === 'PENDING').length;
@@ -114,7 +122,7 @@ const OrdersPage: React.FC = () => {
 
         {/* Alerts */}
         {(pendingOrders > 0 || processingOrders > 0) && (
-        <Card className="border-l-4 border-l-amber-500 bg-amber-50 dark:bg-amber-900/20 dark:border-l-amber-600 border-0">
+          <Card className="border-l-4 border-l-amber-500 bg-amber-50 dark:bg-amber-900/20 dark:border-l-amber-600 border-0">
             <CardContent className="p-6">
               <div className="flex items-start gap-4">
                 <div className="text-amber-600 dark:text-amber-400 mt-1">
@@ -148,11 +156,11 @@ const OrdersPage: React.FC = () => {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Todos los estados</SelectItem>
-              <SelectItem value="PENDING">Pendiente</SelectItem>
-              <SelectItem value="PROCESSING">Procesando</SelectItem>
-              <SelectItem value="SHIPPED">Enviado</SelectItem>
-              <SelectItem value="DELIVERED">Entregado</SelectItem>
-              <SelectItem value="CANCELLED">Cancelado</SelectItem>
+              {STATUS_OPTIONS.map((s) => (
+                <SelectItem key={s.value} value={s.value}>
+                  {s.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -188,7 +196,23 @@ const OrdersPage: React.FC = () => {
                       <TableCell className="text-right text-gray-900 dark:text-gray-100 font-semibold">
                         {formatPrice(order.total)}
                       </TableCell>
-                      <TableCell>{getStatusBadge(order.status)}</TableCell>
+                      <TableCell>
+                        <Select
+                          value={order.status}
+                          onValueChange={(value) => handleStatusChange(order.id, value)}
+                        >
+                          <SelectTrigger className="w-36 h-8 text-xs">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {STATUS_OPTIONS.map((s) => (
+                              <SelectItem key={s.value} value={s.value}>
+                                {s.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
                       <TableCell className="text-gray-600 dark:text-gray-400">
                         {new Date(order.createdAt).toLocaleDateString('es-AR')}
                       </TableCell>
@@ -235,7 +259,6 @@ const OrdersPage: React.FC = () => {
 
           {selectedOrder && (
             <div className="space-y-6">
-              {/* Customer Info */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <p className="text-xs font-semibold text-gray-600 dark:text-gray-400 uppercase">Nombre</p>
@@ -255,7 +278,6 @@ const OrdersPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Items */}
               <div>
                 <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">Productos</h4>
                 <div className="space-y-2">
@@ -281,7 +303,6 @@ const OrdersPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Shipping Address */}
               <div>
                 <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3">Dirección de Envío</h4>
                 <div className="p-3 bg-gray-50 dark:bg-slate-800 rounded-lg">
@@ -292,7 +313,6 @@ const OrdersPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Total */}
               <div className="flex justify-between items-center p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
                 <span className="font-semibold text-gray-900 dark:text-gray-100">Total:</span>
                 <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">

@@ -48,5 +48,22 @@ export const useOrders = () => {
       });
   }, []);
 
-  return { orders, loading, error };
+  const updateOrderStatus = async (orderId: string, status: string) => {
+    const res = await fetch(`${API_URL}/api/orders/${orderId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ status }),
+    });
+
+    if (!res.ok) {
+      throw new Error('No se pudo actualizar el estado');
+    }
+
+    setOrders((prev) =>
+      prev.map((order) => (order.id === orderId ? { ...order, status } : order))
+    );
+  };
+
+  return { orders, loading, error, updateOrderStatus };
 };

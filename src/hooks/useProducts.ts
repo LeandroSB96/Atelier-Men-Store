@@ -9,6 +9,7 @@ interface ApiColor { name: string; hex: string; imageUrl?: string | null; }
 interface ApiSize { size: string; }
 interface ApiProduct {
   id: string;
+  slug?: string;
   name: string;
   price?: string | number | null;
   originalPrice?: string | number | null;
@@ -29,6 +30,7 @@ const normalizeImageUrl = (url: string) =>
 
 const normalizeProduct = (p: ApiProduct): Product => ({
   id: p.id,
+  slug: p.slug,
   name: p.name,
   price: Number(p.price ?? 0),
   originalPrice: p.originalPrice != null ? Number(p.originalPrice) : undefined,

@@ -82,7 +82,7 @@ const Dashboard: React.FC = () => {
             <p className="text-sm text-gray-600 dark:text-gray-400 font-medium">{label}</p>
             <p className="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-2">{value}</p>
             {trend !== undefined && (
-              <p className={`text-xs mt-2 flex items-center gap-1 ${trend > 0 ? 'text-green-600' : 'text-red-600'}`}>
+              <p className={`text-xs mt-2 flex items-center gap-1 ${trend > 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                 <TrendingUp className="h-3 w-3" />
                 {trend > 0 ? '+' : ''}{trend}% vs semana anterior
               </p>
@@ -147,17 +147,18 @@ const Dashboard: React.FC = () => {
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
                 <LineChart data={dailySalesData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="date" stroke="#6b7280" />
-                  <YAxis stroke="#6b7280" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="date" stroke="hsl(var(--muted-foreground))" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
+                  <YAxis stroke="hsl(var(--muted-foreground))" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#fff',
-                      border: '1px solid #e5e7eb',
+                      backgroundColor: 'hsl(var(--popover))',
+                      color: 'hsl(var(--popover-foreground))',
+                      border: '1px solid hsl(var(--border))',
                       borderRadius: '8px',
                     }}
                   />
-                  <Legend />
+                  <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
                   <Line
                     type="monotone"
                     dataKey="revenue"
@@ -186,7 +187,17 @@ const Dashboard: React.FC = () => {
                     cx="50%"
                     cy="50%"
                     labelLine={false}
-                    label={({ name, value }) => `${name} ${value}%`}
+                    label={({ name, value, x, y, textAnchor }) => (
+                      <text
+                        x={x}
+                        y={y}
+                        textAnchor={textAnchor}
+                        dominantBaseline="central"
+                        fill="hsl(var(--foreground))"
+                      >
+                        {name} {value}%
+                      </text>
+                    )}
                     outerRadius={80}
                     fill="#8884d8"
                     dataKey="value"
@@ -195,7 +206,14 @@ const Dashboard: React.FC = () => {
                       <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--popover))',
+                      color: 'hsl(var(--popover-foreground))',
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '8px',
+                    }}
+                  />
                 </PieChart>
               </ResponsiveContainer>
             </CardContent>
@@ -211,17 +229,18 @@ const Dashboard: React.FC = () => {
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={topProductsData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                <XAxis dataKey="name" stroke="#6b7280" angle={-45} textAnchor="end" height={80} />
-                <YAxis stroke="#6b7280" />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" tick={{ fill: 'hsl(var(--muted-foreground))' }} angle={-45} textAnchor="end" height={80} />
+                <YAxis stroke="hsl(var(--muted-foreground))" tick={{ fill: 'hsl(var(--muted-foreground))' }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#fff',
-                    border: '1px solid #e5e7eb',
+                    backgroundColor: 'hsl(var(--popover))',
+                    color: 'hsl(var(--popover-foreground))',
+                    border: '1px solid hsl(var(--border))',
                     borderRadius: '8px',
                   }}
                 />
-                <Legend />
+                <Legend wrapperStyle={{ color: 'hsl(var(--foreground))' }} />
                 <Bar dataKey="sales" fill="#3b82f6" name="Unidades Vendidas" />
                 <Bar dataKey="revenue" fill="#8b5cf6" name="Ingresos ($)" />
               </BarChart>

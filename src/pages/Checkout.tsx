@@ -33,6 +33,7 @@ const Checkout = () => {
   });
   const [paymentError, setPaymentError] = useState('');
   const [orderNumber, setOrderNumber] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0 });
@@ -88,55 +89,85 @@ const Checkout = () => {
   };
 
   const handlePaymentSubmit = async (e: React.FormEvent) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  if (!paymentMethod) {
-    setPaymentError('Selecciona un método de pago para continuar.');
-    return;
-  }
+    if (isSubmitting) return;
 
-  if (paymentMethod === 'card' && !isCardDataValid()) {
-    return;
-  }
-
-  setPaymentError('');
-
-  try {
-    const res = await fetch('http://localhost:3000/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
-      body: JSON.stringify({
-        customerName: `${shippingData.firstName} ${shippingData.lastName}`,
-        customerEmail: shippingData.email,
-        paymentMethod,
-        shippingStreet: shippingData.address,
-        shippingCity: shippingData.city,
-        shippingZipCode: shippingData.postalCode,
-        items: items.map((item) => ({
-          productId: item.product.id,
-          productName: item.product.name,
-          quantity: item.quantity,
-          size: item.selectedSize,
-          color: item.selectedColor,
-          price: item.product.price,
-        })),
-      }),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error(data.error || 'Error al crear la orden');
+    if (!paymentMethod) {
+      setPaymentError('Selecciona un método de pago para continuar.');
+      return;
     }
 
-    setOrderNumber(data.order.id.slice(0, 8).toUpperCase());
-    clearCart();
-    setStep('confirmation');
-  } catch (error) {
-    setPaymentError('Hubo un problema al procesar tu pedido. Intentalo de nuevo.');
-  }
-};
+    if (paymentMethod === 'card' && !isCardDataValid()) {
+      return;
+    }
+
+    setPaymentError('');
+    setIsSubmitting(true);
+    let redirecting = false;
+
+    try {
+      // 1. Crear la orden en nuestro backend
+      const res = await fetch('http://localhost:3000/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          customerName: `${shippingData.firstName} ${shippingData.lastName}`,
+          customerEmail: shippingData.email,
+          paymentMethod,
+          shippingStreet: shippingData.address,
+          shippingCity: shippingData.city,
+          shippingZipCode: shippingData.postalCode,
+          items: items.map((item) => ({
+            productId: item.product.id,
+            productSlug: item.product.slug ?? item.product.name.toLowerCase().replace(/\s+/g, '-'),
+            quantity: item.quantity,
+            size: item.selectedSize,
+            color: item.selectedColor,
+          })),
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Error al crear la orden');
+      }
+
+      // 2. Si paga con Mercado Pago: pedir el link de pago y redirigir
+      if (paymentMethod === 'mercadopago') {
+        const payRes = await fetch('http://localhost:3000/api/payments/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId: data.order.id }),
+        });
+
+        const payData = await payRes.json();
+
+        if (!payRes.ok) {
+          throw new Error(payData.error || 'Error al iniciar el pago');
+        }
+
+        redirecting = true;
+        window.location.href = payData.checkoutUrl;
+        return;
+      }
+
+      setOrderNumber(data.order.id.slice(0, 8).toUpperCase());
+      clearCart();
+      setStep('confirmation');
+    } catch (error) {
+      const isNetworkError = error instanceof TypeError || error instanceof SyntaxError;
+      setPaymentError(
+        error instanceof Error && !isNetworkError
+          ? error.message
+          : 'Hubo un problema al procesar tu pedido. Intentalo de nuevo.'
+      );
+    } finally {
+      if (!redirecting) setIsSubmitting(false);
+    }
+  };
 
   if (items.length === 0 && step !== 'confirmation') {
     return (
@@ -184,11 +215,10 @@ const Checkout = () => {
             {(['cart', 'shipping', 'payment', 'confirmation'] as Step[]).map((s, i) => (
               <div key={s} className="flex items-center gap-4">
                 <div className={`flex items-center gap-2 ${step === s || (step === 'confirmation' && s !== 'confirmation') ? 'text-foreground' : 'text-muted-foreground'}`}>
-                  <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                    step === s ? 'bg-accent text-accent-foreground' :
+                  <span className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${step === s ? 'bg-accent text-accent-foreground' :
                     (['shipping', 'payment', 'confirmation'].indexOf(step) > ['cart', 'shipping', 'payment', 'confirmation'].indexOf(s))
                       ? 'bg-foreground text-background' : 'bg-muted'
-                  }`}>
+                    }`}>
                     {(['shipping', 'payment', 'confirmation'].indexOf(step) > ['cart', 'shipping', 'payment', 'confirmation'].indexOf(s)) ? <Check size={16} /> : i + 1}
                   </span>
                   <span className="hidden md:inline text-sm font-medium capitalize">
@@ -361,9 +391,8 @@ const Checkout = () => {
                               setCardData({ holderName: '', cardNumber: '', expiry: '', cvv: '' });
                             }
                           }}
-                          className={`w-full flex items-center gap-4 p-4 border rounded-sm transition-colors ${
-                            paymentMethod === method.id ? 'border-accent bg-accent/5' : 'border-border hover:border-muted-foreground'
-                          }`}
+                          className={`w-full flex items-center gap-4 p-4 border rounded-sm transition-colors ${paymentMethod === method.id ? 'border-accent bg-accent/5' : 'border-border hover:border-muted-foreground'
+                            }`}
                         >
                           <method.icon size={24} className={paymentMethod === method.id ? 'text-accent' : 'text-muted-foreground'} />
                           <span className="font-medium">{method.name}</span>
@@ -374,106 +403,111 @@ const Checkout = () => {
 
                     {paymentMethod === 'card' && (
                       <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 mb-6 p-6 border border-border rounded-sm bg-card">
-                      <h2 className="font-semibold text-lg">Datos de la Tarjeta</h2>
-                      <div>
-                        <label className="text-sm font-medium mb-1 block">Titular de la Tarjeta *</label>
-                        <input
-                          type="text"
-                          placeholder="Juan Pérez"
-                          value={cardData.holderName}
-                          onChange={(e) => setCardData({ ...cardData, holderName: e.target.value })}
-                          className="w-full px-4 py-3 border border-border bg-background rounded-sm focus:outline-none focus:ring-1 focus:ring-accent"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-sm font-medium mb-1 block">Número de Tarjeta *</label>
-                        <input
-                          type="text"
-                          placeholder="1234 5678 9101 1121"
-                          maxLength={19}
-                          value={cardData.cardNumber}
-                          onChange={(e) => setCardData({ ...cardData, cardNumber: formatCardNumber(e.target.value) })}
-                          className="w-full px-4 py-3 border border-border bg-background rounded-sm focus:outline-none focus:ring-1 focus:ring-accent font-mono"
-                        />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
+                        <h2 className="font-semibold text-lg">Datos de la Tarjeta</h2>
                         <div>
-                          <label className="text-sm font-medium mb-1 block">Vencimiento (MM/YY) *</label>
+                          <label className="text-sm font-medium mb-1 block">Titular de la Tarjeta *</label>
                           <input
                             type="text"
-                            placeholder="12/25"
-                            maxLength={5}
-                            value={cardData.expiry}
-                            onChange={(e) => setCardData({ ...cardData, expiry: formatExpiry(e.target.value) })}
-                            className="w-full px-4 py-3 border border-border bg-background rounded-sm focus:outline-none focus:ring-1 focus:ring-accent font-mono"
+                            placeholder="Juan Pérez"
+                            value={cardData.holderName}
+                            onChange={(e) => setCardData({ ...cardData, holderName: e.target.value })}
+                            className="w-full px-4 py-3 border border-border bg-background rounded-sm focus:outline-none focus:ring-1 focus:ring-accent"
                           />
                         </div>
                         <div>
-                          <label className="text-sm font-medium mb-1 block">CVV *</label>
+                          <label className="text-sm font-medium mb-1 block">Número de Tarjeta *</label>
                           <input
                             type="text"
-                            placeholder="123"
-                            maxLength={4}
-                            value={cardData.cvv}
-                            onChange={(e) => setCardData({ ...cardData, cvv: e.target.value.replace(/\D/g, '') })}
+                            placeholder="1234 5678 9101 1121"
+                            maxLength={19}
+                            value={cardData.cardNumber}
+                            onChange={(e) => setCardData({ ...cardData, cardNumber: formatCardNumber(e.target.value) })}
                             className="w-full px-4 py-3 border border-border bg-background rounded-sm focus:outline-none focus:ring-1 focus:ring-accent font-mono"
                           />
                         </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <label className="text-sm font-medium mb-1 block">Vencimiento (MM/YY) *</label>
+                            <input
+                              type="text"
+                              placeholder="12/25"
+                              maxLength={5}
+                              value={cardData.expiry}
+                              onChange={(e) => setCardData({ ...cardData, expiry: formatExpiry(e.target.value) })}
+                              className="w-full px-4 py-3 border border-border bg-background rounded-sm focus:outline-none focus:ring-1 focus:ring-accent font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="text-sm font-medium mb-1 block">CVV *</label>
+                            <input
+                              type="text"
+                              placeholder="123"
+                              maxLength={4}
+                              value={cardData.cvv}
+                              onChange={(e) => setCardData({ ...cardData, cvv: e.target.value.replace(/\D/g, '') })}
+                              className="w-full px-4 py-3 border border-border bg-background rounded-sm focus:outline-none focus:ring-1 focus:ring-accent font-mono"
+                            />
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {paymentMethod === 'transfer' && (
+                      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 mb-6 p-6 border border-border rounded-sm bg-card/50">
+                        <h2 className="font-semibold text-lg">Datos de Transferencia</h2>
+                        <p className="text-sm text-muted-foreground">Te enviaremos los datos bancarios por email para que realices la transferencia.</p>
+                        <p className="text-sm text-muted-foreground">El pedido se confirmará una vez recibida la transferencia.</p>
+                      </motion.div>
+                    )}
+
+                    {paymentMethod === 'debit' && (
+                      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 mb-6 p-6 border border-border rounded-sm bg-card/50">
+                        <h2 className="font-semibold text-lg">Pago con Débito</h2>
+                        <p className="text-sm text-muted-foreground">Podrás completar el pago desde tu banco o app de pagos habilitada.</p>
+                        <p className="text-sm text-muted-foreground">El pedido se procesará una vez confirmada la operación.</p>
+                      </motion.div>
+                    )}
+
+                    {paymentMethod === 'cash' && (
+                      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 mb-6 p-6 border border-border rounded-sm bg-card/50">
+                        <h2 className="font-semibold text-lg">Pago en Efectivo</h2>
+                        <p className="text-sm text-muted-foreground">El pedido se confirma y podrás abonar el total al recibir tu compra.</p>
+                        <p className="text-sm text-muted-foreground">Te enviaremos los datos de entrega y el monto final una vez finalizado el proceso.</p>
+                      </motion.div>
+                    )}
+
+                    {paymentMethod === 'mercadopago' && (
+                      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 mb-6 p-6 border border-border rounded-sm bg-card/50">
+                        <h2 className="font-semibold text-lg">Pago con MercadoPago</h2>
+                        <p className="text-sm text-muted-foreground">Serás redirigido a MercadoPago para completar el pago de forma segura.</p>
+                      </motion.div>
+                    )}
+
+                    {paymentError && (
+                      <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                        {paymentError}
                       </div>
-                    </motion.div>
-                  )}
+                    )}
 
-                  {paymentMethod === 'transfer' && (
-                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 mb-6 p-6 border border-border rounded-sm bg-card/50">
-                      <h2 className="font-semibold text-lg">Datos de Transferencia</h2>
-                      <p className="text-sm text-muted-foreground">Te enviaremos los datos bancarios por email para que realices la transferencia.</p>
-                      <p className="text-sm text-muted-foreground">El pedido se confirmará una vez recibida la transferencia.</p>
-                    </motion.div>
-                  )}
-
-                  {paymentMethod === 'debit' && (
-                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 mb-6 p-6 border border-border rounded-sm bg-card/50">
-                      <h2 className="font-semibold text-lg">Pago con Débito</h2>
-                      <p className="text-sm text-muted-foreground">Podrás completar el pago desde tu banco o app de pagos habilitada.</p>
-                      <p className="text-sm text-muted-foreground">El pedido se procesará una vez confirmada la operación.</p>
-                    </motion.div>
-                  )}
-
-                  {paymentMethod === 'cash' && (
-                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 mb-6 p-6 border border-border rounded-sm bg-card/50">
-                      <h2 className="font-semibold text-lg">Pago en Efectivo</h2>
-                      <p className="text-sm text-muted-foreground">El pedido se confirma y podrás abonar el total al recibir tu compra.</p>
-                      <p className="text-sm text-muted-foreground">Te enviaremos los datos de entrega y el monto final una vez finalizado el proceso.</p>
-                    </motion.div>
-                  )}
-
-                  {paymentMethod === 'mercadopago' && (
-                    <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 mb-6 p-6 border border-border rounded-sm bg-card/50">
-                      <h2 className="font-semibold text-lg">Pago con MercadoPago</h2>
-                      <p className="text-sm text-muted-foreground">Serás redirigido a MercadoPago para completar el pago de forma segura.</p>
-                    </motion.div>
-                  )}
-
-                  {paymentError && (
-                    <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                      {paymentError}
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="w-full py-4 bg-accent text-accent-foreground font-medium uppercase tracking-wider hover:bg-accent/90"
-                  >
-                    Confirmar Pedido
-                  </button>
-                </form>
-              </motion.div>
+                    <button
+                      type="submit"
+                      disabled={isSubmitting}
+                      className="w-full py-4 bg-accent text-accent-foreground font-medium uppercase tracking-wider hover:bg-accent/90 disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      {isSubmitting
+                        ? 'Procesando...'
+                        : paymentMethod === 'mercadopago'
+                          ? 'Ir a pagar con Mercado Pago'
+                          : 'Confirmar Pedido'}
+                    </button>
+                  </form>
+                </motion.div>
               )}
 
               {step === 'confirmation' && (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-16">
                   <div className="flex flex-col items-center justify-center text-center">
-                    <motion.div 
+                    <motion.div
                       className="w-24 h-24 mb-8 rounded-full bg-accent/10 flex items-center justify-center"
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
@@ -483,7 +517,7 @@ const Checkout = () => {
                     </motion.div>
                     <h1 className="font-heading text-4xl md:text-5xl font-semibold mb-4">¡Pedido Confirmado!</h1>
                     <p className="text-muted-foreground text-lg mb-6">Gracias por tu compra</p>
-                    
+
                     <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 mb-8">
                       <p className="text-sm text-muted-foreground mb-2">Número de pedido</p>
                       <p className="font-mono text-xl font-semibold text-accent">{orderNumber}</p>

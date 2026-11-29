@@ -122,8 +122,17 @@ const ProductsPage: React.FC = () => {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-3xl font-bold text-gray-900">Productos</h2>
-            <p className="text-gray-600 mt-1">Gestiona el inventario de tu tienda</p>
+            <div className="flex items-center gap-3">
+              <img
+                src="/favicon.ico"
+                alt="Atelier"
+                className="h-10 w-10 rounded-md border border-gray-200 bg-white p-1 dark:border-slate-700"
+              />
+              <div>
+                <h2 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Productos</h2>
+                <p className="text-gray-600 dark:text-gray-400 mt-1">Gestiona el inventario de tu tienda</p>
+              </div>
+            </div>
           </div>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
@@ -236,7 +245,7 @@ const ProductsPage: React.FC = () => {
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="bg-gray-50 dark:bg-slate-800">
-                <TableRow className="border-gray-200">
+                <TableRow className="border-gray-200 dark:border-slate-700">
                   <TableHead className="text-gray-700 dark:text-gray-300 font-semibold">Nombre</TableHead>
                   <TableHead className="text-gray-700 dark:text-gray-300 font-semibold">Categoría</TableHead>
                   <TableHead className="text-gray-700 dark:text-gray-300 font-semibold text-right">Precio</TableHead>
@@ -263,8 +272,8 @@ const ProductsPage: React.FC = () => {
                           className={cn(
                             'px-3 py-1 rounded-full text-sm font-medium',
                             product.stock < 10
-                              ? 'bg-red-100 text-red-800'
-                              : 'bg-green-100 text-green-800'
+                              ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200'
+                              : 'bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-200'
                           )}
                         >
                           {product.stock}
@@ -276,7 +285,7 @@ const ProductsPage: React.FC = () => {
                             size="sm"
                             variant="ghost"
                             onClick={() => handleOpenDialog(product)}
-                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:text-blue-300 dark:hover:bg-slate-700"
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -284,7 +293,7 @@ const ProductsPage: React.FC = () => {
                             size="sm"
                             variant="ghost"
                             onClick={() => setDeletingProduct(product)}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-slate-700"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -295,7 +304,7 @@ const ProductsPage: React.FC = () => {
                 ) : (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-8">
-                      <div className="flex flex-col items-center gap-2 text-gray-500">
+                      <div className="flex flex-col items-center gap-2 text-gray-500 dark:text-gray-400">
                         <AlertCircle className="h-8 w-8" />
                         <p>No hay productos que coincidan con tu búsqueda</p>
                       </div>
@@ -306,7 +315,7 @@ const ProductsPage: React.FC = () => {
             </Table>
           </div>
           <CardContent className="p-4 border-t border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800/50">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-gray-600 dark:text-gray-400">
               Total: <span className="font-semibold">{filteredProducts.length}</span> productos
             </p>
           </CardContent>

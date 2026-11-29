@@ -74,7 +74,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
         <div className="h-16 flex items-center justify-between px-4 border-b border-slate-800">
           {sidebarOpen && (
             <div className="flex items-center gap-2">
-              <div className="bg-primary p-2 rounded-lg">
+              <div className="rounded-lg bg-blue-600 p-2 text-white">
                 <Package className="h-5 w-5" />
               </div>
               <span className="font-bold text-sm">Atelier</span>
@@ -103,7 +103,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                 className={cn(
                   'w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors relative group',
                   active
-                    ? 'bg-primary text-white'
+                    ? 'bg-blue-600 text-white hover:bg-blue-500'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 )}
               >
@@ -165,7 +165,7 @@ const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                   className={cn(
                     'w-full flex items-center gap-3 px-3 py-3 rounded-lg transition-colors',
                     active
-                      ? 'bg-primary text-white'
+                      ? 'bg-blue-600 text-white hover:bg-blue-500'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                   )}
                 >

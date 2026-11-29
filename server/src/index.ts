@@ -6,6 +6,7 @@ import productRoutes from './routes/product.routes';
 import cookieParser from 'cookie-parser';
 import authRoutes from './routes/auth.routes';
 import orderRoutes from './routes/order.routes';
+import paymentRoutes from './routes/payment.routes';
 
 const app = express();
 const PORT = 3000;
@@ -24,6 +25,7 @@ app.use(express.json());
 app.use(cookieParser());
 app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/payments', paymentRoutes);
 app.get('/', (req, res) => {
   res.json({ 
     message: 'Atelier Men Store API',
