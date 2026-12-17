@@ -7,25 +7,18 @@ import Footer from '@/components/layout/Footer';
 import CartDrawer from '@/components/cart/CartDrawer';
 import ProductCard from '@/components/product/ProductCard';
 import ProductFilters from '@/components/product/ProductFilters';
+import ProductCardSkeleton from '@/components/product/ProductCardSkeleton';
+import LoadError from '@/components/common/LoadError';
 import { useProducts } from '@/hooks/useProducts';
 
-const ProductCardSkeleton = () => (
-  <div className="animate-pulse rounded-2xl border border-border bg-card overflow-hidden">
-    <div className="aspect-[4/5] bg-muted" />
-    <div className="space-y-3 p-4">
-      <div className="h-4 w-2/3 rounded bg-muted" />
-      <div className="h-4 w-1/2 rounded bg-muted" />
-      <div className="h-4 w-1/3 rounded bg-muted" />
-    </div>
-  </div>
-);
+
 
 const Shop = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [showFilters, setShowFilters] = useState(false);
   const [gridCols, setGridCols] = useState<2 | 3>(3);
   const [searchQuery, setSearchQuery] = useState(searchParams.get('buscar') || '');
-  const { products, loading, error } = useProducts();
+  const { products, loading, error, refetch } = useProducts();
 
   const selectedCategory = searchParams.get('categoria') || '';
   const selectedSize = searchParams.get('talle') || '';
@@ -119,7 +112,7 @@ const Shop = () => {
           <div className="container px-4">
             <h1 className="font-heading text-3xl md:text-4xl font-semibold">Tienda</h1>
             <p className="text-muted-foreground mt-2">
-              {filteredProducts.length} productos
+              {loading ? 'Cargando productos…' : `${filteredProducts.length} productos`}
               {searchTerm && ` para "${searchTerm}"`}
             </p>
           </div>
@@ -291,6 +284,8 @@ const Shop = () => {
                     <ProductCardSkeleton key={index} />
                   ))}
                 </div>
+              ) : error ? (
+                <LoadError onRetry={() => refetch()} />
               ) : filteredProducts.length > 0 ? (
                 <div className={`grid grid-cols-2 ${gridCols === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4 md:gap-6`}>
                   {filteredProducts.map((product, index) => (

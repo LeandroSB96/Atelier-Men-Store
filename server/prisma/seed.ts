@@ -9,9 +9,12 @@ interface FrontendProduct {
   name: string;
   description: string;
   price: number;
+  originalPrice?: number;
   category: string;
   stock: number;
   isNew?: boolean;
+  isFeatured?: boolean;
+  isOnSale?: boolean;
   images: string[];
   colors: { name: string; hex: string }[];
   sizes: string[];
@@ -32,9 +35,12 @@ async function main() {
         slug: item.name.toLowerCase().replace(/\s+/g, '-'),
         description: item.description,
         price: item.price,
+        originalPrice: item.originalPrice,
         category: item.category,
         stock: item.stock,
         isNew: item.isNew ?? false,
+        isFeatured: item.isFeatured ?? false,
+        isOnSale: item.isOnSale ?? false,
       }
     });
 
@@ -47,7 +53,7 @@ async function main() {
     });
 
     await prisma.productColor.createMany({
-      data: item.colors.map((color: { name: string; hex: string; image?: string}) => ({
+      data: item.colors.map((color: { name: string; hex: string; image?: string }) => ({
         productId: product.id,
         name: color.name,
         hex: color.hex,

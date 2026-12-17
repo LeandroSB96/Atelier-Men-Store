@@ -5,17 +5,17 @@ import { ChevronLeft, ChevronRight, Minus, Plus, Heart, Share2, Truck, RotateCcw
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import CartDrawer from '@/components/cart/CartDrawer';
-import { products } from '@/data/products';
 import { useProduct } from '@/hooks/useProduct';
 import { useCart } from '@/context/CartContext';
 import ProductCard from '@/components/product/ProductCard';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useProducts } from '@/hooks/useProducts';
+import LoadError from '@/components/common/LoadError';
 
 const ProductDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { product, loading, error } = useProduct(id);
+  const { product, loading, error, refetch } = useProduct(id);
   const { products: allProducts } = useProducts();
   const { addItem, setCartOpen } = useCart();
 
@@ -59,6 +59,14 @@ const ProductDetail = () => {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="animate-pulse text-muted-foreground">Cargando producto...</div>
+      </div>
+    );
+  }
+
+  if (error && !product) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <LoadError title="No pudimos cargar el producto" onRetry={() => refetch()} />
       </div>
     );
   }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronDown, X } from 'lucide-react';
-import { categories } from '@/data/products';
+import { categories } from '@/data/categories';
 
 interface ProductFiltersProps {
   selectedCategory: string;

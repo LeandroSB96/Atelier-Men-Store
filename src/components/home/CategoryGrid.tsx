@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { categories } from '@/data/products';
+import { categories } from '@/data/categories';
 
 const CategoryGrid = () => {
   return (
